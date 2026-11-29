@@ -50,7 +50,7 @@ a{color:var(--acc);text-underline-offset:3px}
 .fab{width:52px;height:52px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;flex-shrink:0}
 .fab svg{width:24px;height:24px}
 .fab:active,.chip:active,.role button:active{transform:scale(.97)}
-#mapBtns{position:fixed;z-index:8;right:10px;bottom:calc(var(--sh,var(--peek)) + 12px);display:flex;flex-direction:column;gap:8px;transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+#mapBtns{position:fixed;z-index:8;right:10px;bottom:calc(var(--sh,var(--peek)) + 12px);display:flex;flex-direction:column;gap:8px;transition:bottom .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1)}
 body.sheet-full #mapBtns{opacity:0;pointer-events:none}
 body.sheet-min .head .total,body.sheet-min .head .sub{visibility:hidden}
 .maplibregl-ctrl-bottom-right{right:66px!important}
@@ -62,11 +62,13 @@ body.sheet-min .head .total,body.sheet-min .head .sub{visibility:hidden}
 #beta{position:fixed;z-index:9;border:0;margin:0;background:var(--gold);color:var(--ink);font:800 12px/1 var(--f);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 14px -4px rgba(22,33,62,.45);
   background-image:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(22,33,62,.09) 10px 20px)}
 /* mobil: nálepka nalepená na hornom okraji spodného panela */
-#beta{left:14px;bottom:calc(var(--sh,var(--peek)) - 9px);padding:7px 12px;border-radius:7px;transform:rotate(-4deg);transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+#beta{left:14px;bottom:calc(var(--sh,var(--peek)) - 9px);padding:7px 12px;border-radius:7px;transform:rotate(-4deg);transition:bottom .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1)}
 body.fs #beta{bottom:calc(env(safe-area-inset-bottom) + 14px)}
 
 /* ---------- panel (mobil: spodný panel) ---------- */
-#panel{position:fixed;z-index:7;left:0;right:0;bottom:0;height:var(--sh,var(--peek));background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px -16px rgba(22,33,62,.4);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom);transition:height .28s cubic-bezier(.2,.8,.2,1);touch-action:none}
+#panel{position:fixed;z-index:7;left:0;right:0;bottom:0;height:var(--shmax,calc(100dvh - 82px));transform:translate3d(0,calc(var(--shmax,calc(100dvh - 82px)) - var(--sh,var(--peek))),0);will-change:transform;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px -16px rgba(22,33,62,.4);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom);transition:transform .3s cubic-bezier(.2,.8,.2,1);touch-action:none}
+body.dragging #panel,body.dragging #mapBtns,body.dragging #beta,body.dragging .maplibregl-ctrl-bottom-left,body.dragging .maplibregl-ctrl-bottom-right{transition:none!important}
+body.dragging .grab i{animation:none!important}
 #panel.drag{transition:none}
 .grab{display:flex;justify-content:center;padding:10px 0 4px;cursor:grab}
 .grab i{width:44px;height:5px;border-radius:3px;background:var(--line)}
@@ -89,9 +91,10 @@ body.fs #beta{bottom:calc(env(safe-area-inset-bottom) + 14px)}
 .live b{color:var(--ink);font-weight:700}
 .live .now{display:inline-flex;align-items:center;gap:6px;background:rgba(31,157,85,.1);color:#17703d;border-radius:999px;padding:3px 10px 3px 8px;font-weight:600}
 .live .now b{color:#17703d}
-.live .dot{width:8px;height:8px;border-radius:50%;background:#1f9d55;box-shadow:0 0 0 0 rgba(31,157,85,.5);animation:pulse 2.4s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,157,85,.45)}70%{box-shadow:0 0 0 7px rgba(31,157,85,0)}100%{box-shadow:0 0 0 0 rgba(31,157,85,0)}}
-@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.live .dot{position:relative;width:8px;height:8px;border-radius:50%;background:#1f9d55}
+.live .dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:#1f9d55;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.live .dot::after{animation:none}}
 body.sheet-min .head .live{visibility:hidden}
 .how{border:0;background:none;padding:0;color:var(--acc);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 18px 6px;scrollbar-width:none;touch-action:pan-x}
@@ -198,7 +201,7 @@ body.fs .no-fs{display:none}
   :root{--peek:0px}
   #map{left:var(--panel)}
   /* celý panel sa posúva ako jeden celok (aj dotykom), aby bol zoznam zmlúv dostupný aj na nízkej obrazovke */
-  #panel{top:0;right:auto;width:var(--panel);height:auto!important;border-radius:0;box-shadow:1px 0 0 var(--line);padding-bottom:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  #panel{top:0;right:auto;width:var(--panel);height:auto!important;transform:none;will-change:auto;border-radius:0;box-shadow:1px 0 0 var(--line);padding-bottom:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
   #body{flex:none;overflow:visible}
   #panel>*{flex-shrink:0}
   /* na mobile vrch panela slúži na ťahanie (touch-action:none); na počítači ho treba vedieť posúvať prstom */
@@ -252,9 +255,9 @@ body.fs .no-fs{display:none}
   #panel .lead{display:none}
 }
 /* úchyt panela jemne „poskakuje“, kým panel nie je otvorený – nabáda ho vytiahnuť */
-@keyframes nudge{0%,70%,100%{transform:translateY(0);background:var(--line)}80%{transform:translateY(-5px);background:var(--acc)}90%{transform:translateY(0)}}
+@keyframes nudge{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-5px)}90%{transform:translateY(0)}}
 body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
-.grab i{width:52px;height:6px}
+.grab i{width:52px;height:6px;background:#9AA5D6}
 @media (prefers-reduced-motion:reduce){body:not(.sheet-full) .grab i{animation:none;background:var(--acc)}}
 
 </style>
@@ -469,18 +472,38 @@ function setSnap(i) {
   snap = Math.max(0, Math.min(3, i));
   document.body.classList.toggle('sheet-full', snap === 3 && !desktop());
   document.body.classList.toggle('sheet-min', snap === 0 && !desktop());
-  if (!desktop()) root.style.setProperty('--sh', snaps()[snap] + 'px'); else root.style.removeProperty('--sh');
+  if (!desktop()) { root.style.setProperty('--shmax', snaps()[3] + 'px'); root.style.setProperty('--sh', snaps()[snap] + 'px'); } else { root.style.removeProperty('--sh'); root.style.removeProperty('--shmax'); }
 }
 (function dragSheet() {
-  let y0 = 0, h0 = 0, moved = false, active = false;
-  const start = (e) => { if (desktop()) return; document.querySelectorAll('#mapBtns,#beta').forEach((b) => (b.style.transition = 'none')); active = true; moved = false; y0 = e.clientY; h0 = panel.getBoundingClientRect().height; panel.classList.add('drag'); };
-  const move = (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 10) moved = true; if (!moved) return; const s = snaps(); root.style.setProperty('--sh', Math.max(s[0] - 40, Math.min(s[2], h0 + dy)) + 'px'); };
+  // Ťahanie posúva panel len cez transform (bez prepočtu rozloženia stránky), max. raz za snímku.
+  let y0 = 0, h0 = 0, cur = 0, moved = false, active = false, raf = 0;
+  const followers = () => [[$('#mapBtns'), ''], [$('#beta'), ' rotate(-4deg)']];
+  const paint = () => {
+    raf = 0;
+    const s = snaps();
+    panel.style.transform = `translate3d(0,${s[3] - cur}px,0)`;
+    for (const [el, extra] of followers()) el.style.transform = `translate3d(0,${h0 - cur}px,0)${extra}`;
+  };
+  const start = (e) => { active = true; moved = false; y0 = e.clientY; h0 = cur = snaps()[snap]; };
+  const move = (e) => {
+    if (!active) return;
+    const dy = y0 - e.clientY;
+    if (!moved) { if (Math.abs(dy) < 6) return; moved = true; y0 = e.clientY; document.body.classList.add('dragging'); return; } // bez skoku pri začiatku ťahania
+    const s = snaps();
+    cur = Math.max(s[0] - 30, Math.min(s[3], h0 + dy));
+    if (!raf) raf = requestAnimationFrame(paint);
+  };
   const end = (e) => {
-    if (!active) return; active = false; panel.classList.remove('drag'); $('#mapBtns').style.transition = ''; $('#beta').style.transition = '';
-    if (!moved) { void panel.offsetHeight; setSnap(snap < 3 ? 3 : 1); return; } // ťuknutie: celé otvoriť / späť na súhrn
-    const h = panel.getBoundingClientRect().height, s = snaps(), v = y0 - e.clientY;
-    let best = 0; s.forEach((x, i) => { if (Math.abs(x - h) < Math.abs(s[best] - h)) best = i; });
-    if (Math.abs(v) > 60 && best === snap) best += v > 0 ? 1 : -1;
+    if (!active) return; active = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!moved) { setSnap(snap < 3 ? 3 : 1); return; } // ťuknutie: celé otvoriť / späť na súhrn
+    const s = snaps(), v = y0 - e.clientY;
+    let best = 0; s.forEach((x, i) => { if (Math.abs(x - cur) < Math.abs(s[best] - cur)) best = i; });
+    if (Math.abs(v) > 50 && best === snap) best += v > 0 ? 1 : -1;
+    void panel.offsetWidth;
+    document.body.classList.remove('dragging');
+    panel.style.transform = '';
+    for (const [el] of followers()) el.style.transform = '';
     setSnap(best);
   };
   for (const el of [$('#grab'), $('#head')]) el.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a') || desktop()) return; // tlačidlá v hlavičke nesmú spúšťať ťahanie; na počítači sa neťahá
