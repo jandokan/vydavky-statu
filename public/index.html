@@ -289,6 +289,8 @@ body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
     <svg class="only-fs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
   </button>
   <button class="fab" id="btnHome" aria-label="Celé Slovensko" title="Celé Slovensko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></button>
+  <button class="fab" id="btnZin" aria-label="Priblížiť" title="Priblížiť"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="fab" id="btnZout" aria-label="Oddialiť" title="Oddialiť"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
 </div>
 
 <button id="beta" title="Čo znamená testovacia verzia?">Testovacia verzia</button>
@@ -377,12 +379,18 @@ const map = new maplibregl.Map({
   customAttribution: 'Dáta: <a href="https://www.crz.gov.sk/">CRZ</a> (CC BY 4.0), <a href="https://www.geonames.org/">GeoNames</a>',
 });
 map.touchZoomRotate.disableRotation();
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 function pad() {
   if (document.body.classList.contains('fs')) return { top: 80, bottom: 30, left: 20, right: 20 };
   return desktop() ? { top: 90, bottom: 40, left: 40, right: 80 } : { top: 80, bottom: (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek')) || 420) + 20, left: 16, right: 16 };
 }
-const home = () => map.fitBounds(SK, { padding: pad(), duration: 700 });
+// celé Slovensko: odsadenie podľa toho, koľko mapy práve zakrýva panel; keby sa nedalo zmestiť, aspoň vycentrovať
+const home = () => {
+  const p = pad();
+  if (!desktop() && !document.body.classList.contains('fs')) p.bottom = Math.min(snaps()[snap], innerHeight * 0.6) + 20;
+  map.stop();
+  if (map.cameraForBounds(SK, { padding: p })) map.fitBounds(SK, { padding: p, duration: 700 });
+  else map.flyTo({ center: [19.7, 48.7], zoom: 6, duration: 700 });
+};
 
 function geojson() {
   const c = S.cols, iN = c.indexOf(`${S.role}${S.per}n${SFX()}`), iS = c.indexOf(`${S.role}${S.per}s${SFX()}`), iV = S.met === 's' ? iS : iN;
@@ -833,6 +841,8 @@ $('#panelToggle').onclick = () => {
   setTimeout(() => map.resize(), 280);
 };
 $('#btnHome').onclick = () => (S.place ? resetScope() : home());
+$('#btnZin').onclick = () => map.zoomIn();
+$('#btnZout').onclick = () => map.zoomOut();
 $('#btnFs').onclick = async () => {
   const on = !document.body.classList.contains('fs');
   document.body.classList.toggle('fs', on);
