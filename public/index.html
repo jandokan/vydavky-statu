@@ -184,6 +184,7 @@ body.sheet-min .head .live{visibility:hidden}
 body.fs #panel,body.fs .brand,body.fs #btnSearch,body.fs #panelToggle{display:none!important}
 body.fs:not(.fs-sheet){--peek:0px;--sh:0px!important}
 /* celá obrazovka na mobile: po ťuknutí na miesto vysunie zospodu malý panel so zmluvami */
+body.fs-sheet.sheet-min .head .total{visibility:visible}
 body.fs.fs-sheet #panel{display:flex!important;animation:sheetIn .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheetIn{from{transform:translate3d(0,var(--shmax),0)}}
 body.fs.fs-sheet #mapBtns{bottom:calc(var(--sh) + 12px)}
@@ -471,7 +472,9 @@ function markSel(P) { if (map.getSource('sel')) map.getSource('sel').setData({ t
 // ---------- spodný panel (mobil) ----------
 const panel = $('#panel');
 // polohy panela: 0 = len úchyt a názov miesta (veľká mapa), 1 = súhrn, 2 = polovica, 3 = celá obrazovka
-const snaps = () => { const h = innerHeight; return [86, 420, Math.round(h * 0.6), h - 82]; };
+// v celej obrazovke je najnižšia poloha taká, aby bolo vidno názov miesta aj sumu a počet zmlúv
+const fsMin = () => { const t = document.querySelector('#head .total'); if (!t || !t.offsetHeight) return 150; return Math.round(t.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 10); };
+const snaps = () => { const h = innerHeight; return [document.body.classList.contains('fs-sheet') ? Math.min(fsMin(), 260) : 86, 420, Math.round(h * 0.6), h - 82]; };
 let snap = 0;
 const root = document.documentElement;
 function setSnap(i) {
@@ -760,6 +763,7 @@ async function openPlace(key, filter = '') {
     markSel(S.place);
     map.easeTo({ center: [S.place.lon, S.place.lat], zoom: Math.max(map.getZoom(), 9), padding: { ...pad(), bottom: desktop() ? 40 : fsSheet ? snaps()[snap] + 30 : innerHeight * 0.55 + 20 }, duration: 600 });
     setTab(S.tab);
+    if (fsSheet && snap === 0) setSnap(0); // výška podľa skutočnej hlavičky miesta
   } catch (e) { $('#body').innerHTML = `<p class="empty">Miesto sa nepodarilo načítať (${esc(e.message)}). Skús to znova.</p>`; }
 }
 // celá obrazovka: ťuknutie mimo miesta panel zasa skryje (mapa sa nehýbe)
