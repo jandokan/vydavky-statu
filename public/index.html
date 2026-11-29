@@ -182,7 +182,12 @@ body.sheet-min .head .live{visibility:hidden}
 
 /* ---------- celá obrazovka ---------- */
 body.fs #panel,body.fs .brand,body.fs #btnSearch,body.fs #panelToggle{display:none!important}
-body.fs{--peek:0px;--sh:0px!important}
+body.fs:not(.fs-sheet){--peek:0px;--sh:0px!important}
+/* celá obrazovka na mobile: po ťuknutí na miesto vysunie zospodu malý panel so zmluvami */
+body.fs.fs-sheet #panel{display:flex!important;animation:sheetIn .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetIn{from{transform:translate3d(0,var(--shmax),0)}}
+body.fs.fs-sheet #mapBtns{bottom:calc(var(--sh) + 12px)}
+body.fs.fs-sheet #beta{bottom:calc(var(--sh) - 9px)}
 body.fs #mapBtns{bottom:calc(env(safe-area-inset-bottom) + 40px)}
 .only-fs{display:none}
 body.fs .only-fs{display:block}
@@ -427,6 +432,7 @@ function drawMap() {
   });
   map.on('click', 'pt', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['sp'] }).length) openPlace(e.features[0].properties.key); });
   map.on('click', 'sp', (e) => openPlace(e.features[0].properties.key));
+  map.on('click', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['cl', 'pt', 'sp', 'spc'].filter((l) => map.getLayer(l)) }).length) closeFsSheet(); });
   map.on('click', (e) => { if (spiderOn && !map.queryRenderedFeatures(e.point, { layers: ['sp', 'cl'] }).length) unspider(); });
   map.on('zoomstart', () => unspider());
   for (const id of ['cl', 'pt', 'sp']) { map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer')); map.on('mouseleave', id, () => (map.getCanvas().style.cursor = '')); }
@@ -500,6 +506,7 @@ function setSnap(i) {
     const s = snaps(), v = y0 - e.clientY;
     let best = 0; s.forEach((x, i) => { if (Math.abs(x - cur) < Math.abs(s[best] - cur)) best = i; });
     if (Math.abs(v) > 50 && best === snap) best += v > 0 ? 1 : -1;
+    if (best < 0 || (best === 0 && v < -50 && snap === 0)) { if (document.body.classList.contains('fs-sheet')) { document.body.classList.remove('dragging'); panel.style.transform = ''; for (const [el] of followers()) el.style.transform = ''; closeFsSheet(); return; } best = 0; }
     void panel.offsetWidth;
     document.body.classList.remove('dragging');
     panel.style.transform = '';
@@ -743,15 +750,23 @@ function render() {
 
 async function openPlace(key, filter = '') {
   if (S.tab === 'about') S.tab = 'list';
-  if (snap <= 1) setSnap(2);
+  const fsSheet = document.body.classList.contains('fs') && !desktop();
+  if (fsSheet) { const was = document.body.classList.contains('fs-sheet'); document.body.classList.add('fs-sheet'); if (!was) setSnap(0); }
+  else if (snap <= 1) setSnap(2);
   $('#body').innerHTML = '<p class="empty">Načítavam…</p>';
   try {
     S.place = await api('p/' + encodeURIComponent(key) + '.json');
     S.filter = filter || ''; S.shown = 40; S.sort = 'amt';
     markSel(S.place);
-    map.easeTo({ center: [S.place.lon, S.place.lat], zoom: Math.max(map.getZoom(), 9), padding: { ...pad(), bottom: desktop() ? 40 : innerHeight * 0.55 + 20 }, duration: 600 });
+    map.easeTo({ center: [S.place.lon, S.place.lat], zoom: Math.max(map.getZoom(), 9), padding: { ...pad(), bottom: desktop() ? 40 : fsSheet ? snaps()[snap] + 30 : innerHeight * 0.55 + 20 }, duration: 600 });
     setTab(S.tab);
   } catch (e) { $('#body').innerHTML = `<p class="empty">Miesto sa nepodarilo načítať (${esc(e.message)}). Skús to znova.</p>`; }
+}
+// celá obrazovka: ťuknutie mimo miesta panel zasa skryje (mapa sa nehýbe)
+function closeFsSheet() {
+  if (!document.body.classList.contains('fs-sheet')) return;
+  document.body.classList.remove('fs-sheet');
+  S.place = null; S.filter = ''; S.shown = 40; markSel(null); setTab(S.tab);
 }
 function resetScope() {
   S.place = null; S.filter = ''; S.shown = 40; markSel(null); home(); setTab(S.tab);
@@ -817,11 +832,12 @@ $('#btnHome').onclick = () => (S.place ? resetScope() : home());
 $('#btnFs').onclick = async () => {
   const on = !document.body.classList.contains('fs');
   document.body.classList.toggle('fs', on);
+  if (!on && document.body.classList.contains('fs-sheet')) { document.body.classList.remove('fs-sheet'); setSnap(Math.max(snap, 2)); }
   try { if (on && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch {}
   $('#btnFs').setAttribute('aria-label', on ? 'Ukončiť celú obrazovku' : 'Celá obrazovka');
   setTimeout(() => map.resize(), 250);
 };
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) { document.body.classList.remove('fs'); setTimeout(() => map.resize(), 250); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) { document.body.classList.remove('fs'); if (document.body.classList.contains('fs-sheet')) { document.body.classList.remove('fs-sheet'); setSnap(Math.max(snap, 2)); } setTimeout(() => map.resize(), 250); } });
 
 // vyhľadávanie
 const q = $('#q'), res = $('#res');
