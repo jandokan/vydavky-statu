@@ -834,6 +834,24 @@ $('#priv').onclick = () => {
   });
   ping();
 })();
+/* ---------- automatická aktualizácia ----------
+   Keď sa človek vráti na otvorenú kartu (napr. o deň neskôr), skontrolujeme, či nie sú nové dáta
+   alebo nová verzia stránky; ak áno, stránka sa sama obnoví. Statické súbory nič nestoja ani nemíňajú limit. */
+(() => {
+  let etag = null, lastCheck = Date.now();
+  const head = () => fetch('/', { method: 'HEAD', cache: 'no-store' }).then((r) => r.headers.get('etag')).catch(() => null);
+  head().then((e) => (etag = e));
+  async function check() {
+    if (Date.now() - lastCheck < 10 * 60 * 1000) return; // najviac raz za 10 minút
+    lastCheck = Date.now();
+    try {
+      const [m, e] = await Promise.all([fetch('/api/meta.json', { cache: 'no-store' }).then((r) => r.json()), head()]);
+      if ((S.meta && m.generated !== S.meta.generated) || (etag && e && e !== etag)) location.reload();
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  setInterval(() => { if (!document.hidden) check(); }, 30 * 60 * 1000);
+})();
 $('#beta').onclick = () => { if (document.body.classList.contains('fs')) $('#btnFs').click(); setTab('about'); if (!desktop() && snap < 3) setSnap(3); if (document.body.classList.contains('panel-off')) $('#panelToggle').click(); setTimeout(() => $('#test')?.scrollIntoView({ block: 'start' }), 60); };
 $('#panelToggle').onclick = () => {
   const off = document.body.classList.toggle('panel-off');
