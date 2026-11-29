@@ -3,30 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="only light"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:only light}
-/* ---------- mobil: kompaktnejšia hlavička panela, aby bolo vidno zmluvy ---------- */
-@media (max-width:899px){
-  .head{padding:0 16px 6px}
-  .scope{min-height:34px;margin:0 0 4px}
-  .scope .lbl{font-size:16px}
-  .scope .back{min-height:34px;font-size:13px;padding:0 11px}
-  .total .big{font-size:30px}
-  .total .cnt{font-size:13px}
-  .total .cnt b{font-size:17px}
-  .sub{font-size:12.5px;line-height:1.35;margin-top:3px}
-  .live{margin-top:5px;font-size:12px}
-  .live .now{padding:2px 9px 2px 7px}
-  .chips{padding:6px 16px 4px;gap:5px}
-  .chip{min-height:34px;padding:0 12px;font-size:14px}
-  .tabs{padding-top:4px}
-  #panel .lead{display:none}
-}
-/* úchyt panela jemne „poskakuje“, kým panel nie je otvorený – nabáda ho vytiahnuť */
-@keyframes nudge{0%,70%,100%{transform:translateY(0);background:var(--line)}80%{transform:translateY(-5px);background:var(--acc)}90%{transform:translateY(0)}}
-body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
-.grab i{width:52px;height:6px}
-@media (prefers-reduced-motion:reduce){body:not(.sheet-full) .grab i{animation:none;background:var(--acc)}}
-</style>
+<meta name="color-scheme" content="only light"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:only light}</style>
 <title>Mapa verejných zmlúv – zmluvy z Centrálneho registra zmlúv</title>
 <meta name="description" content="Mapa verejných zmlúv: interaktívna mapa zmlúv z Centrálneho registra zmlúv. Kto zmluvy uzatvára, s kým a na akú sumu.">
 <meta name="theme-color" content="#F3F5FA">
@@ -256,6 +233,30 @@ body.fs .no-fs{display:none}
   #search .box{margin:14px auto 0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- mobil: kompaktnejšia hlavička panela, aby bolo vidno zmluvy ---------- */
+@media (max-width:899px){
+  .head{padding:0 16px 6px}
+  .scope{min-height:34px;margin:0 0 4px}
+  .scope .lbl{font-size:16px}
+  .scope .back{min-height:34px;font-size:13px;padding:0 11px}
+  .total .big{font-size:30px}
+  .total .cnt{font-size:13px}
+  .total .cnt b{font-size:17px}
+  .sub{font-size:12.5px;line-height:1.35;margin-top:3px}
+  .live{margin-top:5px;font-size:12px}
+  .live .now{padding:2px 9px 2px 7px}
+  .chips{padding:6px 16px 4px;gap:5px}
+  .chip{min-height:34px;padding:0 12px;font-size:14px}
+  .tabs{padding-top:4px}
+  #panel .lead{display:none}
+}
+/* úchyt panela jemne „poskakuje“, kým panel nie je otvorený – nabáda ho vytiahnuť */
+@keyframes nudge{0%,70%,100%{transform:translateY(0);background:var(--line)}80%{transform:translateY(-5px);background:var(--acc)}90%{transform:translateY(0)}}
+body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
+.grab i{width:52px;height:6px}
+@media (prefers-reduced-motion:reduce){body:not(.sheet-full) .grab i{animation:none;background:var(--acc)}}
+
 </style>
 </head>
 <body>
@@ -473,10 +474,10 @@ function setSnap(i) {
 (function dragSheet() {
   let y0 = 0, h0 = 0, moved = false, active = false;
   const start = (e) => { if (desktop()) return; document.querySelectorAll('#mapBtns,#beta').forEach((b) => (b.style.transition = 'none')); active = true; moved = false; y0 = e.clientY; h0 = panel.getBoundingClientRect().height; panel.classList.add('drag'); };
-  const move = (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true; const s = snaps(); root.style.setProperty('--sh', Math.max(s[0] - 40, Math.min(s[2], h0 + dy)) + 'px'); };
+  const move = (e) => { if (!active) return; const dy = y0 - e.clientY; if (Math.abs(dy) > 10) moved = true; if (!moved) return; const s = snaps(); root.style.setProperty('--sh', Math.max(s[0] - 40, Math.min(s[2], h0 + dy)) + 'px'); };
   const end = (e) => {
     if (!active) return; active = false; panel.classList.remove('drag'); $('#mapBtns').style.transition = ''; $('#beta').style.transition = '';
-    if (!moved) { setSnap(snap === 0 ? 1 : snap === 1 ? 2 : snap === 2 ? 3 : 1); return; }
+    if (!moved) { void panel.offsetHeight; setSnap(snap < 3 ? 3 : 1); return; } // ťuknutie: celé otvoriť / späť na súhrn
     const h = panel.getBoundingClientRect().height, s = snaps(), v = y0 - e.clientY;
     let best = 0; s.forEach((x, i) => { if (Math.abs(x - h) < Math.abs(s[best] - h)) best = i; });
     if (Math.abs(v) > 60 && best === snap) best += v > 0 ? 1 : -1;
