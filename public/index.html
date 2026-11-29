@@ -3,7 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="only light"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:only light}</style>
+<meta name="color-scheme" content="only light"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:only light}
+/* ---------- mobil: kompaktnejšia hlavička panela, aby bolo vidno zmluvy ---------- */
+@media (max-width:899px){
+  .head{padding:0 16px 6px}
+  .scope{min-height:34px;margin:0 0 4px}
+  .scope .lbl{font-size:16px}
+  .scope .back{min-height:34px;font-size:13px;padding:0 11px}
+  .total .big{font-size:30px}
+  .total .cnt{font-size:13px}
+  .total .cnt b{font-size:17px}
+  .sub{font-size:12.5px;line-height:1.35;margin-top:3px}
+  .live{margin-top:5px;font-size:12px}
+  .live .now{padding:2px 9px 2px 7px}
+  .chips{padding:6px 16px 4px;gap:5px}
+  .chip{min-height:34px;padding:0 12px;font-size:14px}
+  .tabs{padding-top:4px}
+  #panel .lead{display:none}
+}
+/* úchyt panela jemne „poskakuje“, kým panel nie je otvorený – nabáda ho vytiahnuť */
+@keyframes nudge{0%,70%,100%{transform:translateY(0);background:var(--line)}80%{transform:translateY(-5px);background:var(--acc)}90%{transform:translateY(0)}}
+body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
+.grab i{width:52px;height:6px}
+@media (prefers-reduced-motion:reduce){body:not(.sheet-full) .grab i{animation:none;background:var(--acc)}}
+</style>
 <title>Mapa verejných zmlúv – zmluvy z Centrálneho registra zmlúv</title>
 <meta name="description" content="Mapa verejných zmlúv: interaktívna mapa zmlúv z Centrálneho registra zmlúv. Kto zmluvy uzatvára, s kým a na akú sumu.">
 <meta name="theme-color" content="#F3F5FA">
@@ -16,7 +39,7 @@
   --paper:#F3F5FA; --card:#FFFFFF; --ink:#16213E; --mut:#5D6680; --line:#DDE3EF; --soft:#E9EDF5;
   --o:#2747E6; --o-soft:#E6EBFF; --d:#D21F66; --d-soft:#FCE4EE; --gold:#F5C518;
   --acc:var(--o); --acc-soft:var(--o-soft);
-  --panel:440px; --peek:344px;
+  --panel:440px; --peek:420px;
   --f:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --shadow:0 10px 30px -12px rgba(22,33,62,.35);
 }
@@ -347,7 +370,7 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 function pad() {
   if (document.body.classList.contains('fs')) return { top: 80, bottom: 30, left: 20, right: 20 };
-  return desktop() ? { top: 90, bottom: 40, left: 40, right: 80 } : { top: 80, bottom: (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek')) || 344) + 20, left: 16, right: 16 };
+  return desktop() ? { top: 90, bottom: 40, left: 40, right: 80 } : { top: 80, bottom: (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek')) || 420) + 20, left: 16, right: 16 };
 }
 const home = () => map.fitBounds(SK, { padding: pad(), duration: 700 });
 
@@ -438,7 +461,7 @@ function markSel(P) { if (map.getSource('sel')) map.getSource('sel').setData({ t
 // ---------- spodný panel (mobil) ----------
 const panel = $('#panel');
 // polohy panela: 0 = len úchyt a názov miesta (veľká mapa), 1 = súhrn, 2 = polovica, 3 = celá obrazovka
-const snaps = () => { const h = innerHeight; return [86, 344, Math.round(h * 0.6), h - 82]; };
+const snaps = () => { const h = innerHeight; return [86, 420, Math.round(h * 0.6), h - 82]; };
 let snap = 0;
 const root = document.documentElement;
 function setSnap(i) {
