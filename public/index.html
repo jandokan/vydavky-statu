@@ -87,6 +87,12 @@ body.dragging .grab i{animation:none!important}
 .sub{color:var(--mut);font-size:14px;margin-top:4px}
 .sub .src{display:block;font-size:12.5px;margin-top:2px}
 .live[hidden]{display:none}
+.liverow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.liverow .live{margin-top:0}
+.liverow{margin-top:8px}
+.tip{flex-shrink:0;font-size:12.5px;font-weight:650;color:#6B4A00;background:#FFF1CC;border-radius:999px;padding:4px 11px;text-decoration:none;white-space:nowrap}
+.tip:hover{background:#FFE7A8}
+body.sheet-min .head .liverow{visibility:hidden}
 .live{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:12.5px;color:var(--mut)}
 .live b{color:var(--ink);font-weight:700}
 .live .now{display:inline-flex;align-items:center;gap:6px;background:rgba(31,157,85,.1);color:#17703d;border-radius:999px;padding:3px 10px 3px 8px;font-weight:600}
@@ -308,7 +314,7 @@ body:not(.sheet-full) .grab i{animation:nudge 2.6s ease-in-out infinite}
     <div class="scope" id="scope"></div>
     <div class="total"><div class="big num" id="tSum">–</div><div class="cnt"><b class="num" id="tCnt">–</b>zmlúv</div></div>
     <div class="sub" id="tSub">Načítavam dáta…</div>
-    <div class="live" id="live" hidden title="Návštevnosť tejto stránky. Počítame anonymne, bez cookies."></div>
+    <div class="liverow"><div class="live" id="live" hidden title="Návštevnosť tejto stránky. Počítame anonymne, bez cookies."></div><a class="tip" href="https://buymeacoffee.com/jankokoterp" target="_blank" rel="noopener" title="Dobrovoľný príspevok na prevádzku mapy">☕ Podporiť</a></div>
   </div>
   <div class="chips" id="per" role="group" aria-label="Obdobie">
     <button class="chip" data-v="7">7 dní</button><button class="chip on" data-v="30">30 dní</button><button class="chip" data-v="all" id="perAll">1 rok</button><button class="chip" data-v="ever">Od začiatku</button>
@@ -704,6 +710,7 @@ function renderAbout() {
   <li>Rámcové zmluvy sa rátajú svojím stropom, skutočné čerpanie býva nižšie.</li>
   <li>Objednávateľ je zmluvná strana 1, dodávateľ strana 2, presne ako v registri. Strany zapisuje inštitúcia, ktorá zmluvu zverejňuje, a väčšinou uvedie seba ako stranu 1. Pri dotáciách, ktoré dostáva, pri nájmoch alebo predaji majetku preto smer peňazí v registri nemusí sedieť.</li>
   <li><b>Len súkromný sektor</b> vynechá zmluvy, kde sú obe strany verejné inštitúcie (ministerstvá, obce, kraje, školy, nemocnice, štátne a mestské firmy). Ostanú zmluvy s firmami, neziskovkami a ľuďmi. Za verejnú inštitúciu považujeme toho, kto sám pravidelne zverejňuje zmluvy, alebo koho tak určuje názov. Zaradenie je automatické a pri niektorých subjektoch môže byť nepresné.</li>
+  <li><b>Podpora:</b> mapu prevádzkujem sám vo voľnom čase a jej prevádzka stojí peniaze aj čas. Ak ti pomáha, môžeš dobrovoľne <a href="https://buymeacoffee.com/jankokoterp" target="_blank" rel="noopener">prispieť na kávu cez Buy Me a Coffee</a>. Príspevky sú od jednotlivcov a nijako neovplyvňujú obsah ani spôsob výpočtov.</li>
   <li><b>Návštevnosť:</b> číslo „práve tu“ ukazuje otvorené stránky za posledné asi 3 minúty, „za deň“ a „za mesiac“ počet návštev za posledných 24 hodín a 30 dní. Návšteva je otvorenie stránky; obnovenie stránky sa nepočíta znova, návrat po viac ako 30 minútach áno. Počítame anonymne: bez cookies, bez ukladania IP adries a bez sledovania.</li>
   <li><b>Ochrana osobných údajov:</b> mená a adresy fyzických osôb (ľudí bez IČO) nezobrazujeme. Nahrádzame ich textom „Fyzická osoba“ a do rebríčkov ani vyhľadávania ich nedávame. Podnikatelia s IČO sa zobrazujú, lebo sú verejne v registroch.</li>
   <li>Súčet za celé Slovensko je rovnaký pre obe strany. Na mape sa dá ukázať len strana so známou adresou na Slovensku. Fyzické osoby register zverejňuje bez adresy a zahraničné firmy na mapu Slovenska nepatria.</li>
