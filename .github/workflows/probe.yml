@@ -12,7 +12,9 @@ jobs:
           curl -sL -o m.docx "https://eurofondy.gov.sk/wp-content/uploads/2025/06/Final_ManualOpenDataAPI_ITMS21.docx"
           unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'https?://[^ ]+' | sort | uniq -c | sort -rn | head -40
           unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE '/v[0-9]/[a-zA-Z/{}_-]+' | sort -u | head -80
-      - name: Skúšobné volania
+      - name: Skúšobné volania ITMS21+
         run: |
-          for u in "https://opendata.itms2014.sk/v2/projekty/ukoncene?limit=1" "https://opendata.itms2014.sk/v2/projekty/vrealizacii?limit=1" "https://opendata.itms21.sk/v1/projekty?limit=1" "https://opendata.itms21.sk/v2/projekty?limit=1"; do
-            echo "== $u"; curl -s -m 30 -w '\nHTTP %{http_code}\n' "$u" | head -c 3000; echo; done
+          B=https://api.itms21.sk/public/v1
+          for u in "$B/projekt?limit=2" "$B/projekt/export?limit=1" "$B/subjekt?limit=1" "$B/zop?limit=1" "$B/nuts?limit=3"; do
+            echo "== $u"; curl -s -m 60 -w '\nHTTP %{http_code} %{size_download}B\n' "$u" | head -c 6000; echo; done
+          echo "== pocet projektov"; curl -s -m 120 "$B/projekt?limit=-1" -o all.json; ls -la all.json; python3 -c "import json;d=json.load(open('all.json'));print(type(d), len(d) if isinstance(d,list) else list(d)[:10])"
