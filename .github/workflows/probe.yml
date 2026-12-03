@@ -5,16 +5,25 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Manuál ITMS21+ – adresy API
+      - name: ITMS21+ dostupnosť
+        run: curl -s -m 20 -o /dev/null -w 'itms21 HTTP %{http_code}\n' https://api.itms21.sk/public/v1/nuts || echo "itms21 nedostupné"
+      - name: Kohesio SK
         run: |
-          curl -sL -o m.docx "https://eurofondy.gov.sk/wp-content/uploads/2025/06/Final_ManualOpenDataAPI_ITMS21.docx"
-          unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'https?://[^ ]+' | sort | uniq -c | sort -rn | head -40
-          unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE '/v[0-9]/[a-zA-Z/{}_-]+' | sort -u | head -80
-      - name: Skúšobné volania ITMS21+
+          curl -sL -m 60 https://kohesio.ec.europa.eu/en/data/nuts/latest -o page.html; grep -oE 'href="[^"]*SK[^"]*"' page.html | head; grep -oE '[^"]*SK-latest\.csv[^"]*' page.html | head -3
+          for u in "https://kohesio.ec.europa.eu/api/data/nuts/latest/SK-latest.csv" "https://kohesio.ec.europa.eu/data/nuts/latest/SK-latest.csv" "https://kohesio-data.s3.eu-west-1.amazonaws.com/SK-latest.csv"; do echo "== $u"; curl -sL -m 120 -o sk.csv -w 'HTTP %{http_code} %{size_download}B %{content_type}\n' "$u"; head -c 300 sk.csv; echo; done
+      - name: Analýza
         run: |
-          B=https://api.itms21.sk/public/v1
-          for u in "$B/projekt?limit=2" "$B/projekt/export?limit=1" "$B/subjekt?limit=1" "$B/zop?limit=1" "$B/nuts?limit=3"; do
-            echo "== $u"; curl -s -m 60 -w '\nHTTP %{http_code} %{size_download}B\n' "$u" | head -c 6000; echo; done
-          echo "== pocet projektov"; curl -s -m 120 "$B/projekt?limit=-1" -o all.json; ls -la all.json; python3 -c "import json;d=json.load(open('all.json'));print(type(d), len(d) if isinstance(d,list) else list(d)[:10])"
+          ls -la sk.csv || true
+          python3 - <<'PY'
+          import csv,sys,collections
+          try:
+            f=open('sk.csv',encoding='utf-8-sig'); r=csv.DictReader(f); rows=list(r)
+          except Exception as e: print('ERR',e); sys.exit(0)
+          print('riadkov',len(rows)); print('stlpce',list(rows[0].keys()))
+          for x in rows[:2]: print({k:(v[:80] if v else v) for k,v in x.items()})
+          for col in rows[0]:
+            if any(w in col.lower() for w in ('period','date','start','fund','program')):
+              c=collections.Counter(x[col][:4] for x in rows); print(col, c.most_common(8))
+          PY
