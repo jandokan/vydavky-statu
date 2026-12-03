@@ -1,0 +1,18 @@
+name: Prieskum zdroja (eurofondy)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Manuál ITMS21+ – adresy API
+        run: |
+          curl -sL -o m.docx "https://eurofondy.gov.sk/wp-content/uploads/2025/06/Final_ManualOpenDataAPI_ITMS21.docx"
+          unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE 'https?://[^ ]+' | sort | uniq -c | sort -rn | head -40
+          unzip -p m.docx word/document.xml | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -oE '/v[0-9]/[a-zA-Z/{}_-]+' | sort -u | head -80
+      - name: Skúšobné volania
+        run: |
+          for u in "https://opendata.itms2014.sk/v2/projekty/ukoncene?limit=1" "https://opendata.itms2014.sk/v2/projekty/vrealizacii?limit=1" "https://opendata.itms21.sk/v1/projekty?limit=1" "https://opendata.itms21.sk/v2/projekty?limit=1"; do
+            echo "== $u"; curl -s -m 30 -w '\nHTTP %{http_code}\n' "$u" | head -c 3000; echo; done
