@@ -599,16 +599,24 @@ function fieldIdx(f) { return { A: f.indexOf('suma_spolu'), B: f.indexOf('suma')
 const amtOf = (I, r) => (r[I.A] > 0 ? r[I.A] : r[I.B]) || 0;
 const skipOf = (I, r) => (I.X >= 0 ? !!r[I.X] : r[I.S] === 4 || r[I.S] === 5);
 // zmluvy vybraného miesta pre aktuálnu rolu a obdobie (+ filter podľa subjektu)
-function placeList() {
+function placeList(noFilter = false) {
   const P = S.place, f = P.fields;
   const iV = f.indexOf('verejna');
   let list = P[S.role].filter((r) => inPeriod(f, r) && !(S.priv && iV >= 0 && r[iV] === 1));
-  if (S.filter) { const q = norm(S.filter); list = list.filter((r) => norm(r.join(' ')).includes(q)); }
+  if (S.filter && !noFilter) { const q = norm(S.filter); list = list.filter((r) => norm(r.join(' ')).includes(q)); }
   return list;
 }
 const capNote = () => { const P = S.place, total = S.role === 'o' ? P.oTotal : P.dTotal; return total > P.cap ? `<div class="note">Pri tomto mieste je veľa zmlúv. V zozname je ${intf.format(P.cap)} najväčších z ${intf.format(total)}, súčet hore platí pre všetky.</div>` : ''; };
 const filterChip = () => (S.filter ? `<div class="filter"><span>${esc(S.filter)}</span><button data-unfilter>Zrušiť filter</button></div>` : '');
 
+// prázdny zoznam: pri filtri povieme, že prázdny je len pre vybraný subjekt, a koľko zmlúv majú ostatní v mieste
+function emptyList() {
+  if (S.filter) {
+    const other = placeList(true).length;
+    return `<p class="empty"><b>${esc(S.filter)}</b> nemá ${S.per === 'ever' ? 'za ' + winName() : perName()} v registri žiadne zmluvy.${other ? ` V tomto mieste ${other === 1 ? 'je 1 zmluva' : (other < 5 ? 'sú ' : 'je ') + intf.format(other) + ' ' + plural(other, 'zmluva', 'zmluvy', 'zmlúv')} iných subjektov.` : ''}</p>${other ? '<button class="btn sec" data-unfilter>Zobraziť všetky zmluvy miesta</button>' : ''}`;
+  }
+  return `<p class="empty">${S.role === 'o' ? 'Objednávatelia odtiaľto' : 'Dodávatelia odtiaľto'} nemajú ${perName()} žiadne zmluvy.</p>`;
+}
 function renderList() {
   if (!S.place) {
     if (!S.top) { api('top.json').then((t) => { S.top = t; render(); }); return '<p class="empty">Načítavam…</p>'; }
@@ -621,7 +629,7 @@ function renderList() {
   else list = [...list].sort((a, b) => skipOf(I, a) - skipOf(I, b)); // nezapočítané (dodatky, duplicity) až na koniec
   return `<div class="seg" id="sort"><button data-v="amt" class="${S.sort !== 'date' ? 'on' : ''}">Najväčšie</button><button data-v="date" class="${S.sort === 'date' ? 'on' : ''}">Najnovšie</button></div>
     ${filterChip()}${S.per === 'ever' ? `<p class="lead">Zoznam zmlúv je za ${winName()}, súčet hore je od začiatku.</p>` : ''}${capNote()}
-    ${list.slice(0, S.shown).map((r) => contractRow(f, r)).join('') || `<p class="empty">${S.role === 'o' ? 'Objednávatelia odtiaľto' : 'Dodávatelia odtiaľto'} nemajú ${perName()} žiadne zmluvy.</p>`}${more(list.length)}`;
+    ${list.slice(0, S.shown).map((r) => contractRow(f, r)).join('') || emptyList()}${more(list.length)}`;
 }
 
 $('#body').addEventListener('click', (e) => {
@@ -738,7 +746,11 @@ function renderHead() {
   if (!S.cols) return;
   const n = `${S.role}${S.per}n${SFX()}`, sm = `${S.role}${S.per}s${SFX()}`;
   let sum = 0, cnt = 0, places = 0, mapped = 0;
-  if (S.place) { const r = placeRow(S.place.key); sum = col(r, sm); cnt = col(r, n); }
+  if (S.place && S.filter) {
+    // filter podľa subjektu: čísla hore platia len pre neho, nie pre celé miesto
+    const I = fieldIdx(S.place.fields), L = placeList();
+    cnt = L.length; for (const r of L) if (!skipOf(I, r)) sum += amtOf(I, r);
+  } else if (S.place) { const r = placeRow(S.place.key); sum = col(r, sm); cnt = col(r, n); }
   else {
     const iN = S.cols.indexOf(n), iS = S.cols.indexOf(sm);
     for (const r of S.places) { mapped += r[iS]; cnt += r[iN]; if (r[iN]) places++; }
@@ -752,7 +764,9 @@ function renderHead() {
   $('#tSum').textContent = short(sum); $('#tCnt').textContent = intf.format(cnt);
   const side = S.role === 'o' ? 'objednávateľa' : 'dodávateľa';
   const off = sum - mapped;
-  $('#tSub').innerHTML = (S.place
+  $('#tSub').innerHTML = (S.place && S.filter
+    ? `hodnota ${S.priv ? 'zmlúv so súkromným sektorom' : 'zmlúv'} ${S.per === 'ever' ? 'za ' + winName() : perName()} len pre: <b>${esc(S.filter)}</b>. Nie je to celé miesto.`
+    : S.place
     ? `hodnota ${S.priv ? 'zmlúv so súkromným sektorom' : 'zmlúv'} ${perName()}, kde ${S.role === 'o' ? 'objednávateľ' : 'dodávateľ'} sídli tu`
     : `hodnota ${S.priv ? 'zmlúv so súkromným sektorom' : 'všetkých zmlúv'} ${perName()}<span class="src">na mape podľa sídla ${side}: ${short(mapped)} v ${intf.format(places)} miestach${off > sum * 0.02 ? `, ${short(off)} bez adresy na Slovensku` : ''}</span>`)
     + `
