@@ -179,6 +179,8 @@ body.sheet-min .head .live{visibility:hidden}
 #search input{flex:1;border:0;outline:0;font-size:18px;min-height:46px;background:none}
 #res{overflow:auto;padding:0 16px 10px}
 #res .rank small{display:block}
+#res .rh{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px}
+#res .rh button{border:0;background:var(--soft);border-radius:9px;min-height:32px;padding:0 12px;font-weight:650;color:var(--ink)}
 
 @media (max-width:899px){
   .brand{padding:0 8px;width:52px;justify-content:center}
@@ -664,7 +666,7 @@ function renderEnts() {
     + more(Math.min(src[lk].length, 1000));
 }
 // key: „o“, „d“, „op“, „dp“ (súkromný sektor), s predponou „e“ pre „Od začiatku“
-window.goEnt = (key, i) => { const ev = key[0] === 'e'; if (ev) key = key.slice(1); const e = (ev ? S.namesEver : S.names)[key][i]; closeSearch(); if (!e[2]) { alert('Sídlo tohto subjektu sa nepodarilo umiestniť na mapu.'); return; } setRole(key[0]); openPlace(e[2], e[0]); };
+window.goEnt = (key, i) => { const ev = key[0] === 'e'; if (ev) key = key.slice(1); const e = (ev ? S.namesEver : S.names)[key][i]; closeSearch(); if (!e[2]) { alert('Sídlo tohto subjektu sa nepodarilo umiestniť na mapu.'); return; } saveRecent(key[0], e); setRole(key[0]); openPlace(e[2], e[0]); };
 
 const MES = ['jan', 'feb', 'mar', 'apr', 'máj', 'jún', 'júl', 'aug', 'sep', 'okt', 'nov', 'dec'];
 // stĺpcový graf: keys = dni (RRRR-MM-DD) alebo mesiace (RRRR-MM)
@@ -895,14 +897,33 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 
 // vyhľadávanie
 const q = $('#q'), res = $('#res');
-function openSearch() { $('#search').classList.add('on'); loadNames(); setTimeout(() => q.focus(), 50); }
+// posledné vyhľadávania: len v tomto zariadení (localStorage), nikam sa neposielajú
+const RK = 'mvz-recent', HELP = '<p class="lead">Napíš aspoň dve písmená. Hľadá sa medzi subjektmi, ktoré za posledné obdobie uzavreli zmluvy.</p>';
+let recentMem = [];
+const getRecent = () => { try { const a = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(a) ? a : []; } catch { return recentMem; } };
+const putRecent = (a) => { recentMem = a; try { if (a.length) localStorage.setItem(RK, JSON.stringify(a)); else localStorage.removeItem(RK); } catch {} };
+function saveRecent(role, e) {
+  const x = { r: role, n: e[0], i: e[1] || '', p: e[2] };
+  putRecent([x, ...getRecent().filter((y) => !(y.r === x.r && y.n === x.n))].slice(0, 8));
+}
+function showRecent() {
+  const a = getRecent();
+  res.innerHTML = (a.length ? `<div class="recent"><div class="rh"><b>Naposledy hľadané</b><button data-clr>Vymazať</button></div>${a.map((y, k) => `<button class="rank" data-rec="${k}"><div class="n"><b>${esc(y.n)}</b><small><span class="tag" style="${y.r === 'o' ? 'background:#E6EBFF;color:#2747E6' : 'background:#FCE4EE;color:#D21F66'}">${y.r === 'o' ? 'objednávateľ' : 'dodávateľ'}</span>${y.i ? ' IČO ' + esc(y.i) : ''}</small></div></button>`).join('')}</div>` : '') + HELP;
+}
+res.addEventListener('click', (e) => {
+  if (e.target.closest('[data-clr]')) { putRecent([]); showRecent(); return; }
+  const b = e.target.closest('[data-rec]'); if (!b) return;
+  const y = getRecent()[+b.dataset.rec]; if (!y) return;
+  closeSearch(); saveRecent(y.r, [y.n, y.i, y.p]); setRole(y.r); openPlace(y.p, y.n);
+});
+function openSearch() { $('#search').classList.add('on'); loadNames(); if (q.value.trim().length < 2) showRecent(); setTimeout(() => q.focus(), 50); }
 function closeSearch() { $('#search').classList.remove('on'); q.blur(); }
 $('#btnSearch').onclick = openSearch; $('#btnSearch2').onclick = openSearch; $('#qClose').onclick = closeSearch;
 $('#search').onclick = (e) => { if (e.target.id === 'search') closeSearch(); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSearch(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); openSearch(); } });
 q.addEventListener('input', async () => {
   const t = norm(q.value.trim());
-  if (t.length < 2) { res.innerHTML = '<p class="lead">Napíš aspoň dve písmená.</p>'; return; }
+  if (t.length < 2) { showRecent(); return; }
   const N = await loadNames(); const out = [];
   for (const role of ['o', 'd']) N[role].forEach((e, i) => { if (out.length < 60 && (norm(e[0]).includes(t) || (e[1] && e[1].includes(t)))) out.push([role, i, e]); });
   out.sort((a, b) => b[2][4] - a[2][4]);
