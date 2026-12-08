@@ -157,7 +157,8 @@ body.sheet-min .head .live{visibility:hidden}
 .kpis b{display:block;font-size:22px;font-weight:800;font-stretch:85%;letter-spacing:-.01em}
 .note{background:#FFF6D6;border-radius:14px;padding:11px 14px;font-size:14px;margin:10px 0}
 .filter{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--acc-soft);color:var(--acc);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;font-size:14px;margin:8px 0}
-.filter button{border:0;background:var(--card);border-radius:9px;min-height:34px;padding:0 12px;font-weight:650;color:var(--ink)}
+.filter span small{display:block;font-weight:500;font-size:12px;color:var(--mut,#5b6478);margin-bottom:2px}
+.filter button{white-space:nowrap;border:0;background:var(--card);border-radius:9px;min-height:34px;padding:0 12px;font-weight:650;color:var(--ink)}
 .rank{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:12px 0;border-bottom:1.5px solid var(--soft)}
 .rank .bar{height:6px;border-radius:3px;background:var(--acc);margin-top:6px;opacity:.85}
 .rank .n{flex:1;min-width:0}
@@ -607,13 +608,13 @@ function placeList(noFilter = false) {
   return list;
 }
 const capNote = () => { const P = S.place, total = S.role === 'o' ? P.oTotal : P.dTotal; return total > P.cap ? `<div class="note">Pri tomto mieste je veľa zmlúv. V zozname je ${intf.format(P.cap)} najväčších z ${intf.format(total)}, súčet hore platí pre všetky.</div>` : ''; };
-const filterChip = () => (S.filter ? `<div class="filter"><span>${esc(S.filter)}</span><button data-unfilter>Zrušiť filter</button></div>` : '');
+const filterChip = () => (S.filter ? `<div class="filter"><span><small>Zobrazujem len jeden subjekt z miesta ${esc(S.place.name)}:</small>${esc(S.filter)}</span><button data-unfilter>Ukázať celé miesto</button></div>` : '');
 
 // prázdny zoznam: pri filtri povieme, že prázdny je len pre vybraný subjekt, a koľko zmlúv majú ostatní v mieste
 function emptyList() {
   if (S.filter) {
     const other = placeList(true).length;
-    return `<p class="empty"><b>${esc(S.filter)}</b> nemá ${S.per === 'ever' ? 'za ' + winName() : perName()} v registri žiadne zmluvy.${other ? ` V tomto mieste ${other === 1 ? 'je 1 zmluva' : (other < 5 ? 'sú ' : 'je ') + intf.format(other) + ' ' + plural(other, 'zmluva', 'zmluvy', 'zmlúv')} iných subjektov.` : ''}</p>${other ? '<button class="btn sec" data-unfilter>Zobraziť všetky zmluvy miesta</button>' : ''}`;
+    return `<p class="empty"><b>${esc(S.filter)}</b> nemá ${S.per === 'ever' ? 'za ' + winName() : perName()} v registri žiadne zmluvy.${other ? ` V tomto mieste ${other === 1 ? 'je 1 zmluva' : (other < 5 ? 'sú ' : 'je ') + intf.format(other) + ' ' + plural(other, 'zmluva', 'zmluvy', 'zmlúv')} iných subjektov.` : ''}</p>${other ? '<button class="btn sec" data-unfilter>Ukázať celé miesto</button>' : ''}`;
   }
   return `<p class="empty">${S.role === 'o' ? 'Objednávatelia odtiaľto' : 'Dodávatelia odtiaľto'} nemajú ${perName()} žiadne zmluvy.</p>`;
 }
